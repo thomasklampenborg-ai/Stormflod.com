@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Floodwall Strukturberegning — Stormflod.com</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e14;
+    --bg2: #111720;
+    --bg3: #161d28;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8edf3;
+    --text2: #7a8a9a;
+    --text3: #4a5a6a;
+    --accent: #00c2ff;
+    --accent2: #0077aa;
+    --ok: #00e5a0;
+    --ok-bg: rgba(0,229,160,0.08);
+    --warn: #ffb800;
+    --warn-bg: rgba(255,184,0,0.08);
+    --danger: #ff4f4f;
+    --danger-bg: rgba(255,79,79,0.08);
+    --mono: 'DM Mono', monospace;
+    --display: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .header {
+    border-bottom: 1px solid var(--border);
+    padding: 28px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: rgba(10,14,20,0.95);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  .logo span { color: var(--accent); }
+
+  .badge {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text3);
+    border: 1px solid var(--border2);
+    padding: 4px 10px;
+    border-radius: 3px;
+  }
+
+  /* Layout */
+  .main { max-width: 1100px; margin: 0 auto; padding: 48px 40px; }
+
+  .hero {
+    margin-bottom: 48px;
+    padding-bottom: 40px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hero-label {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  .hero h1 {
+    font-family: var(--display);
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    line-height: 1.1;
+    color: var(--text);
+    margin-bottom: 12px;
+  }
+
+  .hero p {
+    color: var(--text2);
+    font-size: 13px;
+    max-width: 560px;
+    line-height: 1.7;
+  }
+
+  /* Grid */
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 24px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 24px; }
+
+  .metric {
+    background: var(--bg2);
+    padding: 20px 22px;
+  }
+
+  .metric-label {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 8px;
+  }
+
+  .metric-val {
+    font-family: var(--display);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+
+  .metric-val .unit {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text2);
+    margin-left: 4px;
+  }
+
+  .metric-sub {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 4px;
+  }
+
+  /* Controls */
+  .controls {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .ctrl-group label {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 8px;
+  }
+
+  .ctrl-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 2px;
+    background: var(--border2);
+    border-radius: 2px;
+    outline: none;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 0 3px rgba(0,194,255,0.15);
+  }
+
+  .ctrl-val {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--accent);
+    min-width: 52px;
+    text-align: right;
+  }
+
+  /* Result cards */
+  .result-card {
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .result-header {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .result-title {
+    font-family: var(--display);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .result-body {
+    background: var(--bg2);
+  }
+
+  .result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+
+  .result-row:last-child { border-bottom: none; }
+
+  .result-row .rk { color: var(--text2); }
+  .result-row .rv { color: var(--text); font-weight: 500; }
+
+  /* Status badges */
+  .status {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 3px;
+    font-weight: 500;
+  }
+
+  .status-ok { background: var(--ok-bg); color: var(--ok); border: 1px solid rgba(0,229,160,0.2); }
+  .status-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid rgba(255,184,0,0.2); }
+  .status-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(255,79,79,0.2); }
+
+  .result-card.ok { border-color: rgba(0,229,160,0.15); }
+  .result-card.ok .result-header { background: var(--ok-bg); }
+  .result-card.danger { border-color: rgba(255,79,79,0.15); }
+  .result-card.danger .result-header { background: var(--danger-bg); }
+
+  /* Util bar */
+  .util-bar-wrap {
+    padding: 12px 20px 14px;
+    background: var(--bg3);
+    border-top: 1px solid var(--border);
+  }
+
+  .util-bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+
+  .util-bar-track {
+    height: 4px;
+    background: var(--border2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .util-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.3s ease;
+  }
+
+  /* Section heading */
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 14px;
+    margin-top: 32px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Diagram */
+  .diagram-wrap {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 32px;
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: center;
+  }
+
+  /* Footer */
+  .footer {
+    margin-top: 64px;
+    padding: 28px 40px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--text3);
+    font-size: 11px;
+  }
+
+  /* Highlight util value */
+  .rv-ok { color: var(--ok) !important; }
+  .rv-danger { color: var(--danger) !important; }
+
+  @media (max-width: 700px) {
+    .main { padding: 24px 20px; }
+    .header { padding: 20px; }
+    .grid-3 { grid-template-columns: 1fr; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .controls { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">Stormflod<span>.</span>dk</div>
+  <div class="badge">Strukturberegning v1.0</div>
+</header>
+
+<main class="main">
+
+  <div class="hero">
+    <div class="hero-label">Deployerbar floodwall — betonplade med skråstiver</div>
+    <h1>Dimensioneringsberegning<br>EC2 / EC3</h1>
+    <p>Statisk beregning af betonplade (2,0 × 1,25 × 0,15 m) med sandwich-armering og hærdet stålrørsstiver (CHS, S355). Tostøttet system med støtte i fod og skråstiver ved 1,42 m over fod. Saltvand, ρ = 1025 kg/m³.</p>
+  </div>
+
+  <!-- Controls -->
+  <div class="section-label">Designparametre</div>
+  <div class="controls">
+    <div class="ctrl-group">
+      <label>Vandstand</label>
+      <div class="ctrl-row">
+        <input type="range" min="0.5" max="2.0" step="0.1" value="2.0" id="h-sl" oninput="calc()">
+        <div class="ctrl-val" id="h-lbl">2,0 m</div>
+      </div>
+    </div>
+    <div class="ctrl-group">
+      <label>Stålrør ydre diameter (CHS)</label>
+      <div class="ctrl-row">
+        <input type="range" min="48" max="168" step="6" value="88" id="d-sl" oninput="calc()">
+        <div class="ctrl-val" id="d-lbl">Ø88</div>
+      </div>
+    </div>
+    <div class="ctrl-group">
+      <label>Vandret arm — stiverfod</label>
+      <div class="ctrl-row">
+        <input type="range" min="0.20" max="1.20" step="0.05" value="0.50" id="arm-sl" oninput="calc()">
+        <div class="ctrl-val" id="arm-lbl">0,50 m</div>
+      </div>
+    </div>
+    <div class="ctrl-group">
+      <label>Armeringsafstand c/c (sandwich)</label>
+      <div class="ctrl-row">
+        <input type="range" min="100" max="250" step="25" value="150" id="cc-sl" oninput="calc()">
+        <div class="ctrl-val" id="cc-lbl">150 mm</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Primary metrics -->
+  <div class="section-label">Primære lastresultater</div>
+  <div class="grid-3" id="primary-metrics"></div>
+
+  <!-- Reactions -->
+  <div class="section-label">Reaktionskræfter</div>
+  <div class="grid-2" id="reaction-metrics"></div>
+
+  <!-- Diagram -->
+  <div class="section-label">Statisk system</div>
+  <div class="diagram-wrap">
+    <svg id="diagram" width="480" height="320" viewBox="0 0 480 320"></svg>
+  </div>
+
+  <!-- Stiver result -->
+  <div class="section-label">Skråstiver — knækning (EC3)</div>
+  <div id="stiver-card"></div>
+
+  <!-- Beton result -->
+  <div class="section-label">Betonplade — bøjning (EC2)</div>
+  <div id="beton-card"></div>
+
+  <!-- Input summary -->
+  <div class="section-label">Inputoversigt</div>
+  <div class="result-card">
+    <div class="result-body">
+      <div class="result-row"><span class="rk">Pladedimensioner</span><span class="rv">2,00 × 1,25 × 0,15 m</span></div>
+      <div class="result-row"><span class="rk">Skråstiver placering</span><span class="rv">1,42 m over fod</span></div>
+      <div class="result-row"><span class="rk">Betonkvalitet</span><span class="rv">C25/30 · f_c = 25 MPa</span></div>
+      <div class="result-row"><span class="rk">Armeringstype</span><span class="rv">Sandwich Ø12 · B500</span></div>
+      <div class="result-row"><span class="rk">Dæklag</span><span class="rv">30 mm</span></div>
+      <div class="result-row"><span class="rk">Stålkvalitet</span><span class="rv">S355 · f_y = 355 MPa</span></div>
+      <div class="result-row"><span class="rk">Vandtætheds­koeff.</span><span class="rv">1025 kg/m³ (saltvand)</span></div>
+      <div class="result-row"><span class="rk">Partialkoefficient last</span><span class="rv">γ_f = 1,5</span></div>
+      <div class="result-row"><span class="rk">Friktionskoeff. beton/asfalt</span><span class="rv">μ = 0,50</span></div>
+      <div class="result-row"><span class="rk">Eurokode reference</span><span class="rv">DS/EN 1992-1-1 · DS/EN 1993-1-1</span></div>
+    </div>
+  </div>
+
+</main>
+
+<footer class="footer">
+  <span>Stormflod.com — Beregning genereret automatisk · Kræver ingeniørgodkendelse</span>
+  <span id="datestamp"></span>
+</footer>
+
+<script>
+document.getElementById('datestamp').textContent = new Date().toLocaleDateString('da-DK', {day:'2-digit',month:'long',year:'numeric'});
+
+const RHO=1025, G=9.81;
+const H_W=2.0, B_EL=1.25, T=0.15;
+const RHO_B=2400;
+const A_STIVER=1.42;
+const FC=25, FYK=500, COVER=30, DBAR=12;
+const FY_STAL=355;
+
+function fmt(v, dec=1) { return v.toFixed(dec).replace('.',','); }
+function fmtPct(v) { return Math.round(v*100)+'%'; }
+
+function statusCls(ok) { return ok ? 'ok' : 'danger'; }
+function statusTag(ok) {
+  if (ok) return '<span class="status status-ok">OK</span>';
+  return '<span class="status status-danger">Ikke OK</span>';
+}
+
+function utilColor(u) { return u <= 1.0 ? 'var(--ok)' : 'var(--danger)'; }
+function utilBarColor(u) { return u <= 0.75 ? '#00e5a0' : u <= 1.0 ? '#ffb800' : '#ff4f4f'; }
+
+function calc() {
+  const h = parseFloat(document.getElementById('h-sl').value);
+  document.getElementById('h-lbl').textContent = fmt(h,1)+' m';
+
+  const D_o = parseFloat(document.getElementById('d-sl').value);
+  document.getElementById('d-lbl').textContent = 'Ø'+D_o;
+
+  const horiz = parseFloat(document.getElementById('arm-sl').value);
+  document.getElementById('arm-lbl').textContent = fmt(horiz,2)+' m';
+
+  const cc = parseFloat(document.getElementById('cc-sl').value);
+  document.getElementById('cc-lbl').textContent = cc+' mm';
+
+  // Loads
+  const q_max = RHO * G * h / 1000;
+  const F_tot = 0.5 * q_max * h * B_EL;
+  const arm_bund = h / 3;
+  const b_dist = A_STIVER;
+
+  // Reactions
+  const R_B = F_tot * arm_bund / b_dist;
+  const R_A = F_tot - R_B;
+
+  // Max moment (field)
+  const x_max = Math.sqrt(2 * R_A * h / q_max);
+  const M_max = (R_A * x_max - (q_max / h) * Math.pow(x_max, 3) / 6) * B_EL;
+  const gamma_f = 1.5;
+  const M_d = M_max * gamma_f;
+
+  // Neg moment over stiver
+  const a = H_W - A_STIVER;
+  const q_top = RHO * G * a / 1000;
+  const M_neg = 0.5 * q_top * a * a / 3 * B_EL * gamma_f;
+
+  // Stiver
+  const stiver_len = Math.sqrt(horiz*horiz + A_STIVER*A_STIVER);
+  const alpha_deg = Math.atan(A_STIVER / horiz) * 180 / Math.PI;
+  const sin_a = A_STIVER / stiver_len;
+  const N_stiver = R_B / sin_a;
+  const N_d = N_stiver * gamma_f;
+  const t_wall = D_o >= 114 ? 5 : 4;
+  const D_i = D_o - 2*t_wall;
+  const A_s = Math.PI/4*(D_o*D_o - D_i*D_i);
+  const I_s = Math.PI/64*(Math.pow(D_o,4) - Math.pow(D_i,4));
+  const r_s = Math.sqrt(I_s/A_s);
+  const L_cr = stiver_len*1000;
+  const lambda = L_cr/r_s;
+  const lambda_1 = 93.9*Math.sqrt(210000/FY_STAL);
+  const lambda_bar = lambda/lambda_1;
+  const alpha_imp = 0.49;
+  const phi = 0.5*(1+alpha_imp*(lambda_bar-0.2)+lambda_bar*lambda_bar);
+  const chi = Math.min(1.0, 1/(phi+Math.sqrt(phi*phi-lambda_bar*lambda_bar)));
+  const N_b_Rd = chi*A_s*FY_STAL/1000;
+  const util_s = N_d/N_b_Rd;
+  const stiver_ok = util_s <= 1.0;
+
+  // Beton
+  const d_eff = T*1000 - COVER - DBAR/2;
+  const As_face = (1000/cc)*(Math.PI*DBAR*DBAR/4);
+  const fc_d = FC/1.45;
+  const fyk_d = FYK/1.15;
+  const M_rd_pm = As_face*fyk_d*d_eff*(1-(As_face*fyk_d)/(2*1000*d_eff*0.8*fc_d))/1e6;
+  const M_rd = M_rd_pm * B_EL;
+  const M_ctrl = Math.max(M_d, M_neg);
+  const util_b = M_ctrl/M_rd;
+  const beton_ok = util_b <= 1.0;
+
+  // Egenvægt
+  const W_plade = H_W*T*B_EL*RHO_B*G/1000;
+  const W_fund = 2.82*0.70*1.85*0.75*RHO_B*G/1000*(B_EL/2.82);
+  const W_tot = W_plade + W_fund;
+  const F_glidning = 0.5*W_tot/F_tot;
+  const stab_ok = F_glidning >= 1.3;
+
+  // --- Render primary metrics ---
+  document.getElementById('primary-metrics').innerHTML = `
+    <div class="metric">
+      <div class="metric-label">Vandtryk ved fod</div>
+      <div class="metric-val">${fmt(q_max,1)}<span class="unit">kPa</span></div>
+      <div class="metric-sub">ρ · g · h</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Total vandretkraft</div>
+      <div class="metric-val">${fmt(F_tot,1)}<span class="unit">kN</span></div>
+      <div class="metric-sub">Per 1,25 m element</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Design moment (γ=1,5)</div>
+      <div class="metric-val">${fmt(M_d,1)}<span class="unit">kNm</span></div>
+      <div class="metric-sub">Felt, ved x=${fmt(x_max,2)} m fra fod</div>
+    </div>`;
+
+  // --- Reactions ---
+  document.getElementById('reaction-metrics').innerHTML = `
+    <div class="metric">
+      <div class="metric-label">Reaktion ved fod (R_A)</div>
+      <div class="metric-val">${fmt(R_A,1)}<span class="unit">kN</span></div>
+      <div class="metric-sub">Vandret kraft i fundamentfæste</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Kraft i skråstiver (R_B, vandret)</div>
+      <div class="metric-val">${fmt(R_B,1)}<span class="unit">kN</span></div>
+      <div class="metric-sub">Aksial stiverkraft: ${fmt(N_stiver,1)} kN</div>
+    </div>`;
+
+  // --- Stiver card ---
+  document.getElementById('stiver-card').innerHTML = `
+    <div class="result-card ${statusCls(stiver_ok)}">
+      <div class="result-header">
+        <span class="result-title">CHS Ø${D_o}×${t_wall} — S355 · Hærdet stålrør</span>
+        ${statusTag(stiver_ok)}
+      </div>
+      <div class="result-body">
+        <div class="result-row"><span class="rk">Stiverlængde</span><span class="rv">${fmt(stiver_len,2)} m</span></div>
+        <div class="result-row"><span class="rk">Vinkel med vandret</span><span class="rv">${fmt(alpha_deg,1)}°</span></div>
+        <div class="result-row"><span class="rk">Aksial trykraft N,d</span><span class="rv">${fmt(N_d,1)} kN</span></div>
+        <div class="result-row"><span class="rk">Tværsnitsareal A</span><span class="rv">${Math.round(A_s)} mm²</span></div>
+        <div class="result-row"><span class="rk">Gyrationsradius i</span><span class="rv">${fmt(r_s,1)} mm</span></div>
+        <div class="result-row"><span class="rk">Slankhed λ̄</span><span class="rv">${fmt(lambda_bar,2)}</span></div>
+        <div class="result-row"><span class="rk">Knækningsreduktion χ</span><span class="rv">${fmt(chi,3)}</span></div>
+        <div class="result-row"><span class="rk">Knækningskapacitet N,b,Rd</span><span class="rv">${fmt(N_b_Rd,1)} kN</span></div>
+        <div class="result-row"><span class="rk">Udnyttelsesgrad</span><span class="rv ${stiver_ok?'rv-ok':'rv-danger'}">${fmtPct(util_s)}</span></div>
+      </div>
+      <div class="util-bar-wrap">
+        <div class="util-bar-label"><span>Udnyttelse</span><span>${fmtPct(util_s)} af kapacitet</span></div>
+        <div class="util-bar-track"><div class="util-bar-fill" style="width:${Math.min(util_s*100,100)}%;background:${utilBarColor(util_s)}"></div></div>
+      </div>
+    </div>`;
+
+  // --- Beton card ---
+  document.getElementById('beton-card').innerHTML = `
+    <div class="result-card ${statusCls(beton_ok)}">
+      <div class="result-header">
+        <span class="result-title">Betonplade C25/30 — Sandwich armering Ø12 c/c ${cc}</span>
+        ${statusTag(beton_ok)}
+      </div>
+      <div class="result-body">
+        <div class="result-row"><span class="rk">Effektiv højde d</span><span class="rv">${fmt(d_eff,0)} mm</span></div>
+        <div class="result-row"><span class="rk">Armeringsareal As (per side, per m)</span><span class="rv">${Math.round(As_face)} mm²/m</span></div>
+        <div class="result-row"><span class="rk">Positivt design moment (felt)</span><span class="rv">${fmt(M_d,1)} kNm</span></div>
+        <div class="result-row"><span class="rk">Negativt design moment (over stiver)</span><span class="rv">${fmt(M_neg,1)} kNm</span></div>
+        <div class="result-row"><span class="rk">Dimensionerende moment (max)</span><span class="rv">${fmt(M_ctrl,1)} kNm</span></div>
+        <div class="result-row"><span class="rk">Bøjningskapacitet M,Rd</span><span class="rv">${fmt(M_rd,1)} kNm</span></div>
+        <div class="result-row"><span class="rk">Stabilitet mod glidning</span><span class="rv ${stab_ok?'rv-ok':'rv-danger'}">${fmt(F_glidning,2)} (≥1,3 krævet)</span></div>
+        <div class="result-row"><span class="rk">Udnyttelsesgrad</span><span class="rv ${beton_ok?'rv-ok':'rv-danger'}">${fmtPct(util_b)}</span></div>
+      </div>
+      <div class="util-bar-wrap">
+        <div class="util-bar-label"><span>Udnyttelse</span><span>${fmtPct(util_b)} af kapacitet</span></div>
+        <div class="util-bar-track"><div class="util-bar-fill" style="width:${Math.min(util_b*100,100)}%;background:${utilBarColor(util_b)}"></div></div>
+      </div>
+    </div>`;
+
+  // --- Diagram ---
+  drawDiagram(h, R_A, R_B, N_stiver, x_max, horiz);
+}
+
+function drawDiagram(h, R_A, R_B, N_stiver, x_max, horiz) {
+  const svg = document.getElementById('diagram');
+  const W = 480, H = 320;
+  const scale = 100; // px per meter
+  const ox = 120, oy = 40; // origin (top of element)
+  const pw = 18; // plade width px
+  const ph = h * scale; // plade height px
+
+  // Stiver geometry
+  const sy = (H_W - A_STIVER) * scale; // y of stiver on plade (from top)
+  const sx2 = ox + pw + horiz * scale; // stiver foot x
+  const sy2 = oy + ph; // stiver foot y (same as plade bottom)
+
+  let out = ``;
+
+  // Ground
+  out += `<line x1="40" y1="${oy+ph}" x2="${W-40}" y2="${oy+ph}" stroke="#334" stroke-width="1.5"/>`;
+  for (let i=0; i<12; i++) {
+    const gx = 40 + i*34;
+    out += `<line x1="${gx}" y1="${oy+ph}" x2="${gx-12}" y2="${oy+ph+14}" stroke="#334" stroke-width="1"/>`;
+  }
+
+  // Fundament rect
+  out += `<rect x="${ox-10}" y="${oy+ph}" width="${pw+20}" height="18" fill="#1a2535" stroke="#2a3f55" stroke-width="1"/>`;
+
+  // Plade
+  out += `<rect x="${ox}" y="${oy}" width="${pw}" height="${ph}" fill="#1e3050" stroke="${'#00c2ff'}" stroke-width="1.5" rx="2"/>`;
+
+  // Vandtryk trekant
+  const q_max_px = 60;
+  for (let i=0; i<=8; i++) {
+    const yi = oy + i*(ph/8);
+    const qi = (i/8)*q_max_px;
+    out += `<line x1="${ox-qi}" y1="${yi}" x2="${ox}" y2="${yi}" stroke="rgba(0,120,200,0.35)" stroke-width="1"/>`;
+  }
+  out += `<polygon points="${ox},${oy} ${ox-q_max_px},${oy+ph} ${ox},${oy+ph}" fill="rgba(0,120,200,0.08)" stroke="rgba(0,120,200,0.3)" stroke-width="1"/>`;
+  out += `<text x="${ox-q_max_px-4}" y="${oy+ph-4}" font-family="DM Mono,monospace" font-size="10" fill="#4488bb" text-anchor="end">q = ${(RHO*G*h/1000).toFixed(1)} kPa</text>`;
+
+  // Skråstiver
+  out += `<line x1="${ox+pw}" y1="${oy+sy}" x2="${sx2}" y2="${sy2}" stroke="#ffb800" stroke-width="2.5" stroke-linecap="round"/>`;
+  // Stiver marker
+  out += `<circle cx="${ox+pw}" cy="${oy+sy}" r="4" fill="#ffb800" opacity="0.9"/>`;
+  out += `<circle cx="${sx2}" cy="${sy2}" r="4" fill="#ffb800" opacity="0.9"/>`;
+
+  // Dimension: stiver height
+  out += `<line x1="${ox+pw+8}" y1="${oy+sy}" x2="${ox+pw+8}" y2="${oy+ph}" stroke="#334" stroke-width="0.75" stroke-dasharray="3,2"/>`;
+  out += `<text x="${ox+pw+14}" y="${oy+(sy+ph)/2+4}" font-family="DM Mono,monospace" font-size="10" fill="#7a8a9a">1,42 m</text>`;
+
+  // R_A arrow (bottom)
+  out += `<line x1="${ox+pw/2}" y1="${oy+ph+18}" x2="${ox+pw/2}" y2="${oy+ph+46}" stroke="#00e5a0" stroke-width="2" marker-end="url(#arr)"/>`;
+  out += `<text x="${ox+pw/2+8}" y="${oy+ph+38}" font-family="DM Mono,monospace" font-size="10" fill="#00e5a0">R_A=${R_A.toFixed(1)} kN</text>`;
+
+  // R_B arrow (stiver horizontal)
+  out += `<line x1="${ox+pw+12}" y1="${oy+sy}" x2="${ox+pw+52}" y2="${oy+sy}" stroke="#ffb800" stroke-width="1.5" marker-end="url(#arr-y)"/>`;
+  out += `<text x="${ox+pw+56}" y="${oy+sy+4}" font-family="DM Mono,monospace" font-size="10" fill="#ffb800">R_B=${R_B.toFixed(1)} kN</text>`;
+
+  // Water level line
+  const wl_y = oy + (H_W - h)*scale;
+  if (h < H_W) {
+    out += `<line x1="${ox-80}" y1="${oy}" x2="${ox-2}" y2="${oy}" stroke="rgba(0,150,220,0.5)" stroke-width="1" stroke-dasharray="4,3"/>`;
+  }
+  out += `<line x1="${ox-80}" y1="${oy+ph-(h*scale-(H_W-h)*scale)}" x2="${ox-2}" y2="${oy+ph-(h*scale-(H_W-h)*scale)}" stroke="rgba(0,180,255,0.6)" stroke-width="1.5"/>`;
+
+  // h label
+  out += `<line x1="${ox-50}" y1="${oy}" x2="${ox-50}" y2="${oy+ph}" stroke="#2a3f55" stroke-width="0.75" stroke-dasharray="3,2"/>`;
+  out += `<text x="${ox-54}" y="${oy+ph/2+4}" font-family="DM Mono,monospace" font-size="10" fill="#4488bb" text-anchor="end">h=${h.toFixed(1)}m</text>`;
+
+  // Moment diagram (simplified)
+  const mscale = 20;
+  const mx0 = ox + pw + 20;
+  let mpts = `${mx0},${oy}`;
+  for (let i=0; i<=20; i++) {
+    const yi = i/20;
+    const y_abs = yi * H_W;
+    const y_px = oy + yi * ph;
+    // moment distribution approx
+    let m;
+    if (y_abs <= (H_W - A_STIVER)) {
+      // above stiver: small neg moment
+      m = -0.3 * y_abs * (H_W - A_STIVER - y_abs);
+    } else {
+      // below stiver: positive moment
+      const y_local = y_abs - (H_W - A_STIVER);
+      m = R_A * (H_W - y_abs) - (RHO*G*(H_W-y_abs)/1000) * Math.pow(H_W-y_abs,2)/6;
+      m = Math.max(0, m);
+    }
+    const mx = mx0 + m * mscale;
+    mpts += ` ${mx},${y_px}`;
+  }
+  mpts += ` ${mx0},${oy+ph}`;
+  out += `<polyline points="${mpts}" fill="rgba(0,194,255,0.08)" stroke="rgba(0,194,255,0.4)" stroke-width="1"/>`;
+  out += `<line x1="${mx0}" y1="${oy}" x2="${mx0}" y2="${oy+ph}" stroke="#2a3f55" stroke-width="0.75"/>`;
+  out += `<text x="${mx0+4}" y="${oy-6}" font-family="DM Mono,monospace" font-size="9" fill="#4a6a8a">M-diagram</text>`;
+
+  // Labels
+  out += `<text x="${ox+pw/2}" y="${oy-8}" font-family="Syne,sans-serif" font-size="11" fill="#7a8a9a" text-anchor="middle">TOP</text>`;
+  out += `<text x="${ox+pw/2}" y="${oy+ph+46}" font-family="Syne,sans-serif" font-size="10" fill="#4a5a6a" text-anchor="middle">FUNDAMENT</text>`;
+
+  svg.innerHTML = `<defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#00e5a0" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+    <marker id="arr-y" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#ffb800" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>${out}`;
+}
+
+calc();
+</script>
+</body>
+</html>
